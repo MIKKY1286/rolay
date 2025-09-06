@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ROLAY • Auth</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Firebase Modules (NO TRAILING SPACES) -->
+  <script type="module">
+    // Import Firebase modules (fixed URLs)
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.4/firebase-app.js";
+    import {
+      getAuth,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      sendPasswordResetEmail,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.4/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      getDoc
+    } from "https://www.gstatic.com/firebasejs/10.12.4/firebase-firestore.js";
+
+    // Firebase Configuration
+    const firebaseConfig = {
+      apiKey: "AIzaSyCsa2c82g1OHNU2HcxCyQLr5RSM7DEDQXM",
+      authDomain: "deepvoid-6baf3.firebaseapp.com",
+      projectId: "deepvoid-6baf3",
+      storageBucket: "deepvoid-6baf3.firebasestorage.app",
+      messagingSenderId: "648550508783",
+      appId: "1:648550508783:web:5d9fd9c8481b4c214b531a"
+    };
+
+    // Initialize Firebase
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // Redirect authenticated users
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        const userDoc = await getDoc(doc(db, "users", user.uid));
+        const userRole = userDoc.exists() ? userDoc.data().role : "resident";
+
+        redirectToDashboard(userRole);
+      }
+    });
+
+    // Handle Signup
+    async function handleSignup(e) {
+      e.preventDefault();
+      const fullName = document.getElementById("signupName").value.trim();
+      const role = document.getElementById("signupRole").value;
+      const email = document.getElementById("signupEmail").value.trim();
+      const password = document.getElementById("signupPassword").value;
+
+      // Basic validation
+      if (!fullName || !email || !password) {
+        alert("Please fill in all fields.");
+        return;
+      }
+      if (password.length < 6) {
+        alert("Password must be at least 6 characters.");
+        return;
+      }
+      if (!role) {
+        alert("Please select a role.");
+        return;
+      }
+
+      toggleLoading(true);
+
+      try {
+        const userCred = await createUserWithEmailAndPassword(auth, email, password);
+        const user = userCred.user;
+
+        // Save user data to Firestore
+        await setDoc(doc(db, "users", user.uid), {
+          fullName,
+          role,
+          email,
+          createdAt: new Date()
+        });
+
+        alert("✅ Account created successfully!");
+        redirectToDashboard(role);
+
+      } catch (err) {
+        let message = err.message;
+        if (err.code === 'auth/email-already-in-use') {
+          message = "This email is already registered. Please log in.";
+        }
+        alert("❌ " + message);
+      } finally {
+        toggleLoading(false);
+      }
+    }
+
+    // Handle Login
+    async function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPassword").value;
+
+      if (!email || !password) {
+        alert("Please enter email and password.");
+        return;
+      }
+
+      toggleLoading(true);
+
+      try {
+        const userCred = await signInWithEmailAndPassword(auth, email, password);
+        const user = userCred.user;
+
+        // Fetch user role from Firestore
+        const userDoc = await getDoc(doc(db, "users", user.uid));
+        const userRole = userDoc.exists() ? userDoc.data().role : "resident";
+
+        alert("✅ Login successful!");
+        redirectToDashboard(userRole);
+
+      } catch (err) {
+        let message = err.message;
+        if (err.code === 'auth/invalid-credential') {
+          message = "Invalid email or password.";
+        }
+        alert("❌ " + message);
+      } finally {
+        toggleLoading(false);
+      }
+    }
+
+    // Handle Forgot Password
+    async function handleForgotPassword() {
+      const email = prompt("Please enter your email address:");
+      if (!email) return;
+
+      try {
+        await sendPasswordResetEmail(auth, email);
+        alert(`Password reset link sent to ${email}. Check your inbox.`);
+      } catch (err) {
+        alert("Error: " + err.message);
+      }
+    }
+
+    // Redirect based on role
+    function redirectToDashboard(role) {
+      const paths = {
+        resident: "../residential-portal/index.html", // Updated folder name (no spaces)
+        owner: "../owner-dashboard/index.html",       // Updated folder name
+        vendor: "vendor.html",
+        default: "../index.html"
+      };
+
+      const path = paths[role] || paths.default;
+      window.location.href = path;
+    }
+
+    // Toggle between Login/Signup forms
+    function showForm(type) {
+      document.getElementById("loginForm").classList.toggle("hidden", type !== "login");
+      document.getElementById("signupForm").classList.toggle("hidden", type !== "signup");
+
+      // Update active tab styles
+      document.getElementById("loginTab").className = `px-6 py-2 rounded-lg transition ${
+        type === "login" ? "bg-purple-700 text-white" : "bg-gray-300 text-gray-800"
+      }`;
+      document.getElementById("signupTab").className = `px-6 py-2 rounded-lg transition ${
+        type === "signup" ? "bg-amber-600 text-white" : "bg-gray-300 text-gray-800"
+      }`;
+    }
+
+    // Toggle loading state on buttons
+    function toggleLoading(isLoading) {
+      const buttons = document.querySelectorAll('button[type="submit"]');
+      buttons.forEach(btn => {
+        btn.disabled = isLoading;
+        btn.innerHTML = isLoading ? 
+          '<i class="fas fa-spinner fa-spin"></i> Processing...' : 
+          btn.innerHTML.replace(/<i.*?\/i>\s*/, '');
+      });
+    }
+
+    // Expose functions to global scope for HTML onclick
+    window.handleSignup = handleSignup;
+    window.handleLogin = handleLogin;
+    window.showForm = showForm;
+    window.handleForgotPassword = handleForgotPassword;
+  </script>
+
+  <!-- Font Awesome for icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+  <div class="flex flex-col md:flex-row w-full max-w-5xl bg-white rounded-2xl shadow-2xl overflow-hidden">
+
+    <!-- Left Illustration (Hidden on mobile) -->
+    <div class="hidden md:flex md:w-1/2 bg-gradient-to-br from-purple-900 to-amber-700 items-center justify-center p-8">
+      <img src="https://cdn-icons-png.flaticon.com/512/906/906343.png"
+           alt="Secure login illustration"
+           class="max-h-80 object-contain drop-shadow-xl">
+    </div>
+
+    <!-- Right Form Section -->
+    <div class="w-full md:w-1/2 p-8 md:p-10">
+      <h1 class="text-3xl font-bold text-gray-800 mb-6 text-center">ROLAY Access Portal 🔑</h1>
+
+      <!-- Tabs -->
+      <div class="flex justify-center gap-4 mb-8">
+        <button id="loginTab" onclick="showForm('login')" class="px-6 py-2 rounded-lg bg-purple-700 text-white transition">Login</button>
+        <button id="signupTab" onclick="showForm('signup')" class="px-6 py-2 rounded-lg bg-gray-300 text-gray-800 transition">Signup</button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-5">
+        <input type="email" id="loginEmail" placeholder="Email" required class="w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-purple-600 outline-none" />
+        <div class="relative">
+          <input type="password" id="loginPassword" placeholder="Password" required class="w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-purple-600 outline-none" />
+        </div>
+        <button type="submit" class="w-full bg-purple-700 hover:bg-purple-800 text-white py-3 rounded-lg transition font-medium">
+          Login
+        </button>
+        <div class="text-center mt-4">
+          <button type="button" onclick="handleForgotPassword()" class="text-sm text-purple-600 hover:underline">
+            Forgot password?
+          </button>
+        </div>
+      </form>
+
+      <!-- Signup Form (Initially Hidden) -->
+      <form id="signupForm" onsubmit="handleSignup(event)" class="space-y-5 hidden">
+        <input type="text" id="signupName" placeholder="Full Name" required class="w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-amber-600 outline-none" />
+        <select id="signupRole" required class="w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-amber-600 outline-none">
+          <option value="">Select Role</option>
+          <option value="resident">Resident</option>
+          <option value="owner">Owner</option>
+          <option value="vendor">Vendor</option>
+        </select>
+        <input type="email" id="signupEmail" placeholder="Email" required class="w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-amber-600 outline-none" />
+        <input type="password" id="signupPassword" placeholder="Password (min 6 chars)" required class="w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-amber-600 outline-none" />
+        <button type="submit" class="w-full bg-amber-600 hover:bg-amber-700 text-white py-3 rounded-lg transition font-medium">
+          Sign Up
+        </button>
+      </form>
+    </div>
+  </div>
+</body>
+</html>

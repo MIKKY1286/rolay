@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>ROLAY • Resident Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in { animation: fadeSlide 0.6s ease-out forwards; }
+    .glass {
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-gray-950 via-gray-900 to-gray-950 text-gray-200 font-sans min-h-screen">
+
+  <!-- Header -->
+  <header class="bg-gray-900/80 border-b border-gray-800 px-6 py-4 flex justify-between items-center sticky top-0 z-50">
+    <h1 class="text-xl font-bold text-green-400">ROLAY Resident Portal</h1>
+    <a href="index.html" class="text-sm text-gray-400 hover:text-green-400">← Back to Home</a>
+  </header>
+
+  <!-- Hero -->
+  <section class="text-center py-10 px-6">
+    <img src="https://cdn-icons-png.flaticon.com/512/2967/2967350.png" alt="Resident Illustration" class="w-28 mx-auto mb-4 animate-in">
+    <h2 class="text-3xl font-bold text-green-400 mb-2">Submit Your Maintenance Ticket</h2>
+    <p class="text-gray-400 max-w-2xl mx-auto">Report issues in your unit quickly and easily. Whether it's 🚨 emergency, ⚠️ urgent, or 🕒 routine — we’ll route it to the right vendor.</p>
+  </section>
+
+  <!-- Main Content -->
+  <main class="max-w-5xl mx-auto py-6 px-6 grid md:grid-cols-2 gap-10 items-start">
+
+    <!-- Form -->
+    <section class="glass p-8 rounded-xl shadow-lg animate-in">
+      <h3 class="text-xl font-semibold text-green-300 mb-6">Ticket Form</h3>
+      <form id="ticketForm" class="space-y-5">
+        <div>
+          <label class="block text-sm text-gray-400 mb-1">Unit ID</label>
+          <input type="text" id="unitId" required class="w-full px-4 py-2 rounded bg-gray-800 border border-gray-700 focus:border-green-400 focus:outline-none">
+        </div>
+        <div>
+          <label class="block text-sm text-gray-400 mb-1">Priority</label>
+          <select id="priority" required class="w-full px-4 py-2 rounded bg-gray-800 border border-gray-700 focus:border-green-400 focus:outline-none">
+            <option value="EMERGENCY">🚨 Emergency</option>
+            <option value="URGENT">⚠️ Urgent</option>
+            <option value="ROUTINE">🕒 Routine</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm text-gray-400 mb-1">Description</label>
+          <textarea id="description" rows="3" required class="w-full px-4 py-2 rounded bg-gray-800 border border-gray-700 focus:border-green-400 focus:outline-none"></textarea>
+        </div>
+        <div>
+          <label class="block text-sm text-gray-400 mb-1">Photo/Video URL (optional)</label>
+          <input type="url" id="mediaUrl" placeholder="https://..." class="w-full px-4 py-2 rounded bg-gray-800 border border-gray-700 focus:border-green-400 focus:outline-none">
+        </div>
+        <button type="submit" class="bg-gradient-to-r from-green-400 to-lime-500 text-gray-900 px-6 py-3 rounded-lg font-semibold hover:scale-105 transition">
+          Submit Ticket
+        </button>
+      </form>
+    </section>
+
+    <!-- Ticket List -->
+    <section class="animate-in">
+      <h3 class="text-xl font-semibold text-green-300 mb-6">My Tickets</h3>
+      <div id="ticketList" class="space-y-4">
+        <div class="text-center text-gray-500" id="emptyState">
+          <img src="https://cdn-icons-png.flaticon.com/512/4076/4076549.png" alt="No tickets" class="w-20 mx-auto mb-3 opacity-50">
+          <p>No tickets yet. Submit your first one 🚀</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const ticketForm = document.getElementById('ticketForm');
+    const ticketList = document.getElementById('ticketList');
+    const emptyState = document.getElementById('emptyState');
+    const tickets = [];
+
+    ticketForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+
+      const ticket = {
+        id: Date.now(),
+        unitId: document.getElementById('unitId').value,
+        priority: document.getElementById('priority').value,
+        description: document.getElementById('description').value,
+        mediaUrl: document.getElementById('mediaUrl').value,
+        status: 'NEW'
+      };
+
+      tickets.push(ticket);
+      renderTickets();
+      ticketForm.reset();
+    });
+
+    function getPriorityBadge(priority) {
+      switch(priority) {
+        case 'EMERGENCY': return 'bg-red-600/20 text-red-400 border-red-500/30';
+        case 'URGENT': return 'bg-yellow-600/20 text-yellow-400 border-yellow-500/30';
+        case 'ROUTINE': return 'bg-green-600/20 text-green-400 border-green-500/30';
+        default: return 'bg-gray-700 text-gray-300 border-gray-600';
+      }
+    }
+
+    function renderTickets() {
+      ticketList.innerHTML = '';
+      if (tickets.length === 0) {
+        ticketList.appendChild(emptyState);
+        return;
+      }
+
+      tickets.forEach(ticket => {
+        const div = document.createElement('div');
+        div.className = 'glass p-6 rounded-xl shadow-md hover:scale-[1.01] transition';
+        div.innerHTML = `
+          <div class="flex justify-between items-center mb-3">
+            <h4 class="font-semibold text-green-300">Ticket #${ticket.id}</h4>
+            <span class="text-xs px-2 py-1 rounded border ${getPriorityBadge(ticket.priority)}">${ticket.priority}</span>
+          </div>
+          <p class="text-gray-300 mb-2">${ticket.description}</p>
+          ${ticket.mediaUrl ? `<a href="${ticket.mediaUrl}" target="_blank" class="text-green-400 underline text-sm">View Media</a>` : ''}
+          <div class="mt-3 text-xs text-gray-400">Unit: ${ticket.unitId} | Status: ${ticket.status}</div>
+        `;
+        ticketList.appendChild(div);
+      });
+    }
+  </script>
+</body>
+</html>

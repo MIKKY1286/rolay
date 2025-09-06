@@ -1,0 +1,56 @@
+📑 ROLAY Pages
+🏠 Landing Page (index.html)
+
+Intro to ROLAY
+
+Links to Resident, Owner, and Vendor dashboards
+
+Simple navigation
+
+👨‍👩‍👧 Resident Portal
+
+resident.html
+
+Form to submit a new ticket (unitId, priority, description, mediaUrl)
+
+Submits to /api/tickets
+
+🏢 Owner Dashboard
+
+owner.html
+
+Table of all tickets
+
+SLA status badges (green = within SLA, amber = near deadline, red = overdue)
+
+Overview of ticket statuses (NEW, ROUTED, RESOLVED)
+
+🛠️ Vendor Dashboard
+
+vendor.html
+
+List of ROUTED tickets only
+
+Option to upload proof URL + close ticket (/api/tickets/:id/close)
+
+⚙️ Admin Tools (Optional for MVP, Future Upgrade)
+
+admin.html (optional, not required for MVP)
+
+Manage all users (residents, owners, vendors)
+
+Assign vendors manually (future feature)
+
+
+
+
+📂 Final Folder Layout
+rolay-mvp/
+├── server.js
+├── routes/
+│   └── tickets.js
+├── client/
+│   ├── index.html       ← Landing page
+│   ├── resident.html    ← Resident portal
+│   ├── owner.html       ← Owner dashboard
+│   └── vendor.html      ← Vendor dashboard

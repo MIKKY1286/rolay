@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ROLAY • Auth</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script type="module">
+    // Firebase
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.4/firebase-app.js";
+    import { 
+      getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged 
+    } from "https://www.gstatic.com/firebasejs/10.12.4/firebase-auth.js";
+    import { 
+      getFirestore, doc, setDoc, getDoc 
+    } from "https://www.gstatic.com/firebasejs/10.12.4/firebase-firestore.js";
+
+    // Firebase Config
+    const firebaseConfig = {
+      apiKey: "AIzaSyCsa2c82g1OHNU2HcxCyQLr5RSM7DEDQXM",
+      authDomain: "deepvoid-6baf3.firebaseapp.com",
+      projectId: "deepvoid-6baf3",
+      storageBucket: "deepvoid-6baf3.firebasestorage.app",
+      messagingSenderId: "648550508783",
+      appId: "1:648550508783:web:5d9fd9c8481b4c214b531a"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // Redirect if logged in already
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        const userDoc = await getDoc(doc(db, "users", user.uid));
+        const userRole = userDoc.exists() ? userDoc.data().role : "resident";
+
+        if (userRole === "resident") window.location.href = "../residential Portal/index.html";
+        else if (userRole === "owner") window.location.href = "../owner Dashboard/index.html";
+        else if (userRole === "vendor") window.location.href = "vendor.html";
+        else window.location.href = "../index.html";
+      }
+    });
+
+    // Signup
+    async function handleSignup(e) {
+      e.preventDefault();
+      const fullName = document.getElementById("signupName").value;
+      const role = document.getElementById("signupRole").value;
+      const email = document.getElementById("signupEmail").value;
+      const password = document.getElementById("signupPassword").value;
+
+      try {
+        const userCred = await createUserWithEmailAndPassword(auth, email, password);
+        const user = userCred.user;
+        // Save extra info in Firestore
+        await setDoc(doc(db, "users", user.uid), {
+          fullName,
+          role,
+          email
+        });
+        alert("Account created! Redirecting...");
+
+        // Redirect based on role
+        if (role === "resident") window.location.href = "resident.html";
+        else if (role === "owner") window.location.href = "owner.html";
+        else if (role === "vendor") window.location.href = "vendor.html";
+        else window.location.href = "../index.html";
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    // Login
+    async function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById("loginEmail").value;
+      const password = document.getElementById("loginPassword").value;
+      try {
+        const userCred = await signInWithEmailAndPassword(auth, email, password);
+        const user = userCred.user;
+
+        // Fetch role from Firestore
+        const userDoc = await getDoc(doc(db, "users", user.uid));
+        const userRole = userDoc.exists() ? userDoc.data().role : "resident";
+
+        alert("Login successful! Redirecting...");
+
+        // Redirect based on role
+        if (userRole === "resident") window.location.href = "../residential Portal/index.html";
+        else if (userRole === "owner") window.location.href = "../owner Dashboard/index.html";
+        else if (userRole === "vendor") window.location.href = "vendor.html";
+        else window.location.href = "../index.html";
+
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    function showForm(type) {
+      document.getElementById("loginForm").classList.toggle("hidden", type !== "login");
+      document.getElementById("signupForm").classList.toggle("hidden", type !== "signup");
+      document.getElementById("loginTab").classList.toggle("bg-purple-700", type === "login");
+      document.getElementById("signupTab").classList.toggle("bg-amber-600", type === "signup");
+    }
+
+    window.handleSignup = handleSignup;
+    window.handleLogin = handleLogin;
+    window.showForm = showForm;
+  </script>
+</head><a href="../residential Portal/index.html"></a>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center">
+  <div class="flex flex-col md:flex-row w-full max-w-5xl bg-white rounded-2xl shadow-2xl overflow-hidden">
+
+    <!-- Left Illustration -->
+    <div class="hidden md:flex md:w-1/2 bg-gradient-to-br from-purple-900 to-amber-700 items-center justify-center p-8">
+      <img src="https://cdn-icons-png.flaticon.com/512/906/906343.png" 
+           alt="Secure login illustration" 
+           class="max-h-80 object-contain drop-shadow-xl">
+    </div>
+
+    <!-- Right Form -->
+    <div class="w-full md:w-1/2 p-10">
+      <h1 class="text-3xl font-bold text-gray-800 mb-6 text-center">ROLAY Access Portal 🔑</h1>
+
+      <!-- Tabs -->
+      <div class="flex justify-center gap-4 mb-8">
+        <button id="loginTab" onclick="showForm('login')" class="px-6 py-2 rounded-lg bg-purple-700 text-white transition">Login</button>
+        <button id="signupTab" onclick="showForm('signup')" class="px-6 py-2 rounded-lg bg-gray-300 text-gray-800 transition">Signup</button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-5">
+        <input type="email" id="loginEmail" placeholder="Email" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-600" />
+        <input type="password" id="loginPassword" placeholder="Password" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-600" />
+        <button type="submit" class="w-full bg-purple-700 text-white py-2 rounded-lg hover:bg-purple-800 transition">Login</button>
+      </form>
+
+      <!-- Signup Form -->
+      <form id="signupForm" onsubmit="handleSignup(event)" class="space-y-5 hidden">
+        <input type="text" id="signupName" placeholder="Full Name" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-amber-600" />
+        <select id="signupRole" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-amber-600">
+          <option value="">Select Role</option>
+          <option value="resident">Resident</option>
+          <option value="owner">Owner</option>
+          <option value="vendor">Vendor</option>
+        </select>
+        <input type="email" id="signupEmail" placeholder="Email" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-amber-600" />
+        <input type="password" id="signupPassword" placeholder="Password" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-amber-600" />
+        <button type="submit" class="w-full bg-amber-600 text-white py-2 rounded-lg hover:bg-amber-700 transition">Signup</button>
+      </form>
+    </div>
+  </div>
+</body>
+</html>
